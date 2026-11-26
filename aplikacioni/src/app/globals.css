@@ -1,184 +1,164 @@
 :root {
-  color-scheme: dark;
   --background: #0b1220;
-  --surface: #141f33;
-  --border: #8090aa;
+  --surface: #111a2b;
   --text: #edf2fc;
-  --muted: #b7c2d6;
-  --accent: #3548d4;
-  --accent-hover: #4d61ed;
+  --muted: #c3ccdc;
+  --border: #8090aa;
+  --primary: #15803d;
+  --primary-hover: #166534;
+  --focus: #89ddff;
+  --disabled: #39455b;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html,
-body {
-  min-height: 100%;
+html {
+  background: var(--background);
 }
 
 body {
+  min-width: 320px;
+  min-height: 100vh;
   margin: 0;
+  overflow-x: hidden;
   background: var(--background);
   color: var(--text);
   font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 a {
-  color: #89ddff;
+  color: var(--focus);
 }
 
 main {
-  width: min(100% - 32px, 720px);
-  margin: 0 auto;
-  padding: 32px 0 48px;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  padding: 24px;
 }
 
 h1,
-h2 {
-  line-height: 1.2;
+h2,
+p {
+  overflow-wrap: anywhere;
 }
 
-.eyebrow {
-  margin-bottom: 8px;
-  color: #89ddff;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+h1 {
+  margin-top: 0;
+  line-height: 1.2;
 }
 
 .trip-list {
   display: grid;
   gap: 16px;
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
 .trip-card {
+  padding: 18px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
-  padding: 18px;
 }
 
 .trip-card h2 {
-  margin-top: 0;
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  line-height: 1.3;
 }
 
-.trip-card p,
-.details p {
+.trip-card p {
+  margin: 0;
   color: var(--muted);
 }
 
 .action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: 44px;
   margin-top: 12px;
+  padding: 8px 14px;
   border: 0;
   border-radius: 8px;
-  background: var(--accent);
-  padding: 8px 14px;
+  background: var(--primary);
   color: white;
   font: inherit;
   text-decoration: none;
+  cursor: pointer;
+  transition: background-color 180ms ease-out;
 }
 
-.action:hover:not(:disabled) {
-  background: var(--accent-hover);
+.action:hover {
+  background: var(--primary-hover);
+}
+
+.action:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 .action:disabled {
-  cursor: not-allowed;
-  background: #39455b;
+  background: var(--disabled);
   color: #e4eaf4;
+  cursor: default;
 }
 
 .meeting-point {
-  margin-top: 24px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  padding: 18px;
+  margin: 24px 0;
 }
 
-.meeting-point h2 {
-  margin-top: 0;
+.meeting-point > p {
+  margin-top: 12px;
 }
 
-.meeting-point label,
-.confirmed-meeting-label {
+.meeting-point form {
+  margin-top: 20px;
+}
+
+.meeting-point input {
   display: block;
-  margin: 12px 0 6px;
-  color: var(--muted);
-}
-
-.meeting-input {
   width: 100%;
-  min-height: 48px;
+  min-height: 44px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--background);
-  padding: 10px 12px;
   color: var(--text);
   font: inherit;
 }
 
-.meeting-button {
-  width: 100%;
-  min-height: 48px;
-  margin-top: 12px;
-  border: 0;
-  border-radius: 8px;
-  background: var(--accent);
-  padding: 10px 14px;
-  color: white;
-  font: inherit;
-}
-
-.meeting-button.secondary {
-  border: 1px solid var(--border);
-  background: transparent;
-}
-
-.meeting-button:disabled {
-  cursor: wait;
-  opacity: 0.75;
-}
-
-.meeting-error {
-  color: #ff9a9a;
-}
-
-.location-status,
-.location-accuracy,
-.meeting-location-note {
+.meeting-point input::placeholder {
   color: var(--muted);
 }
 
-@media (max-width: 420px) {
+.meeting-point [role="alert"] {
+  margin-top: 8px;
+  color: var(--text);
+}
+
+.meeting-result {
+  margin-top: 24px;
+  padding: 12px;
+  border-left: 3px solid var(--focus);
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
   main {
-    width: min(100% - 24px, 720px);
-    padding-top: 24px;
+    padding: 20px 16px;
   }
 }
 
-
-.offline-notice {
-  width: min(100% - 32px, 720px);
-  margin: 0 auto;
-  padding: 16px 0 0;
-}
-
-.offline-notice p {
-  margin: 4px 0 0;
-  color: var(--muted);
-}
-
-@media (max-width: 420px) {
-  .offline-notice {
-    width: min(100% - 24px, 720px);
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
   }
 }

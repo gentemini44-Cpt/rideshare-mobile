@@ -1,51 +1,66 @@
-# RideShare — Java 10: Dy ekrane, një gjendje
+﻿# RideShare — Java 10
 
-## Çfarë u plotësua
+## Çfarë ndërtova
 
-- `aplikacioni/src/app/api/udhetimet/[id]/ndjekja/route.ts` lexon nga Neon vendet e lira dhe statusin e kërkesës për sesionin aktual. Shoferi sheh kërkesat e udhëtimit të vet; udhëtari merr vetëm statusin e kërkesës së vet.
-- E njëjta rrugë API ruan kërkesën. Pranimi bllokon rreshtin e udhëtimit dhe ndryshon statusin bashkë me numrin e vendeve në një transaksion. Kërkesa pranohet vetëm kur është në pritje dhe ka vend; prandaj pranimi i përsëritur nuk e ul numrin përsëri.
-- `aplikacioni/src/components/NdjekjaVendndodhjes.tsx` rilexon gjendjen çdo 5 sekonda pa nisur lexime të njëjra njëkohësisht. Pas shkëputjes ruan pamjen e fundit, tregon “Po rilidhemi” dhe i bllokon veprimet që kërkojnë rrjet. Kur rrjeti rikthehet, nis një lexim të menjëhershëm.
-- `aplikacioni/src/app/udhetimi/[id]/page.tsx` përdor komponentin e sinkronizuar për kërkesën dhe vendet, pa mbajtur një buton të veçantë që mund të mos përputhet me gjendjen e serverit.
+Shtova rrjedhën server-side për kërkesat e vendeve në aplikacionin ekzistues Next.js. Udhëtari dërgon kërkesë me sesionin NextAuth; PostgreSQL/Neon e ruan me `ride_id`, `passenger_id` dhe status `pending` ose `accepted`. Shoferi pronar lexon kërkesat e udhëtimit të vet. Udhëtari lexon vetëm kërkesën e vet. UI rilexon gjendjen çdo 5 sekonda, mban pamjen e fundit kur leximet dështojnë dhe provon sërish menjëherë kur shfletuesi raporton rikthimin online.
 
-Skema e kërkesave ekziston nga Java 8 te `aplikacioni/schema-java08.sql`. Shtova `aplikacioni/schema-java10.sql` vetëm për të krijuar dy udhëtime fiktive me nga dy vende: ID 10 për rastet 1–2 dhe ID 11 për rastin 3. Migrimi u aplikua në Neon-in e konfiguruar për këto prova; kodi i aplikacionit nuk krijon automatikisht të dhëna prove. Në një mjedis tjetër, ekzekuto skriptin në Neon SQL Editor pas migrimeve Java 8.
+Pranimi bëhet përmes funksionit PostgreSQL `prano_kerkesen`: kyç kërkesën dhe udhëtimin, verifikon shoferin pronar dhe rolin, kontrollon vendet, pastaj ndryshon statusin dhe ul vendet në të njëjtin thirrje/transaction. Unique constraint ndalon kërkesë të dytë nga i njëjti udhëtar për të njëjtin udhëtim. Përgjigjet personale përdorin `private, no-store`; identiteti merret në server nga sesioni.
 
-## Tri provat e kërkuara
+## Përgatitja e provës
 
-Provat u kryen lokalisht më 18 nëntor 2026 me të dhëna fiktive në Neon. Në provat e para, dritarja normale përdori llogarinë GitHub `eriszymeri321` si udhëtare dhe dritarja private një sesion shoferi testues të nënshkruar lokalisht (`999900001`). Në përsëritjen offline, Safari përdori llogarinë reale si shofer dhe Chrome një sesion udhëtari testues (`999900002`) me DevTools. Nuk u përdor llogari e dytë reale GitHub. Udhëtimi 10 u përdor për pranimin dhe përsëritjen; udhëtimi 11 për zero vende dhe offline/rilidhjen.
+Në repository nuk ka udhëtime të reja të krijuara posaçërisht për Javën 10. ID-të `1`, `2` dhe `3` gjenden në seed-in shembullor `schema.sql`, por lidhja e tyre aktuale me shoferin dhe numri i vendeve në Neon nuk u verifikuan gjatë kësaj pune. Nuk u përdorën llogari testimi ose kredenciale. Asnjë ID udhëtimi nuk raportohet si e testuar.
 
-### Prova 1 — Kërkesa mbërrin te shoferi
+## Provat që bëra
 
-- **Pritshmëria:** Me dy vende, udhëtari dërgon kërkesë. Pas leximit periodik, shoferi sheh “Në pritje” dhe të dy ekranet tregojnë dy vende.
-- **ID e udhëtimit:** 10; e njëjta rrjedhë u pa sërish në 11 para pranimit.
-- **Rezultati real:** Në faqen e udhëtarit, klikimi kaloi në “Kërkesa jote është në pritje të shoferit.” Leximi i shoferit nga API ktheu statusin `ne_pritje` dhe dy vende. Në dritaren private të shoferit u shfaq emri i udhëtarit, “Në pritje” dhe butonat e pranimit/refuzimit. Kërkesa u gjet në Neon pas rifreskimit periodik. Kaloi.
-- **Skedarët për t’u kontrolluar:** `aplikacioni/src/app/api/udhetimet/[id]/ndjekja/route.ts`; `aplikacioni/src/components/NdjekjaVendndodhjes.tsx`.
+### Prova 1: Rasti 1 · Kërkesa mbërrin te shoferi
 
-### Prova 2 — Pranimi sinkronizon ekranet dhe është vetëm një herë
+- **Hapat:** Plani i provës ishte të hapej i njëjti udhëtim me dy sesione të izoluara, të dërgohej kërkesa si udhëtar, të rifreskohej faqja një herë dhe të inspektohej rreshti në Neon; pastaj të pritej polling-u te shoferi pa Refresh.
+- **Çfarë prisja:** Rreshti `pending` të ekzistonte pas rifreskimit; shoferi ta shihte automatikisht; të dy ekranet të tregonin dy vende.
+- **Çfarë pa realisht shoferi dhe udhëtari, pa Refresh:** **NOT VERIFIED.** Nuk u ekzekutua provë me dy sesione. Në këtë mjedis nuk u gjet konfigurim `DATABASE_URL` ose llogari testimi për Neon/NextAuth.
+- **Ku e verifikova ruajtjen:** Nuk u verifikua në Neon. Migrimi SQL është i përfshirë, por nuk u aplikua.
 
-- **Pritshmëria:** Shoferi pranon kërkesën. Pas leximit pasues, shoferi dhe udhëtari shohin kërkesën e pranuar dhe një vend. Dërgimi i të njëjtit pranim prapë nuk e ndryshon numrin. Me një kërkesë tjetër në pritje, provo edhe 0 vende: pranimi duhet të refuzohet dhe numri të mbetet 0.
-- **ID e udhëtimit:** 10 për pranimin/përsëritjen; 11 për provën me zero vende.
-- **Rezultati real:** Për ID 10, API-ja e shoferit ktheu HTTP 200; Neon kaloi nga `2/ne_pritje` në `1/pranuar`. E njëjta përgjigje u dërgua përsëri: API ktheu HTTP 409 dhe vendet mbetën 1. Ndërfaqja e udhëtarit pas poll-it shfaqi “Kërkesa u pranua” dhe një vend. Për ID 11, me kërkesë në pritje dhe vende të vendosura përkohësisht në 0, pranimi u refuzua me HTTP 409, kërkesa mbeti `ne_pritje` dhe numri mbeti 0. Vendet u kthyen në 2 për provën e tretë. Kaloi.
-- **Skedarët për t’u kontrolluar:** `aplikacioni/src/app/api/udhetimet/[id]/ndjekja/route.ts`; `aplikacioni/src/components/NdjekjaVendndodhjes.tsx`.
+### Prova 2: Rasti 2 · Pranimi përditëson të dy ekranet
 
-### Prova 3 — Offline dhe rilidhja
+- **Hapat dhe vendet para/pas:** Plani ishte nisja me dy vende dhe kërkesë `pending`, pranimi nga shoferi pronar, pastaj verifikimi i gjendjes në dy dritaret.
+- **Përsëritja e pranimit dhe prova me 0 vende:** Nuk u ekzekutuan ndaj databazës. Funksioni SQL i shkruar kthen `already_accepted` pa zbritje të dytë dhe `no_seats` kur vendet janë zero; këto garanci nuk u ekzekutuan në Neon gjatë kësaj pune.
+- **Çfarë pashë realisht te të dy përdoruesit:** **NOT VERIFIED.** Nuk pati sesione të izoluara ose përgjigje nga serveri real.
 
-- **Pritshmëria:** Me udhëtarin offline vetëm, pamja e fundit mbetet dhe shfaqet “Po rilidhemi”; shoferi online pranon kërkesën. Pas rikthimit të lidhjes, udhëtari merr statusin e ri dhe vendin e mbetur pa Refresh manual.
-- **ID e udhëtimit fiktiv të dytë:** 11.
-- **Rezultati real:** Në Chrome DevTools → Network conditions vendosa `Offline`. Network tregoi dështimin e `GET /api/udhetimet/11/ndjekja` me `net::ERR_INTERNET_DISCONNECTED`. Udhëtari mbajti pamjen e fundit: “Në pritje”, 2 vende dhe paralajmërimin “Po rilidhemi”. Në dritaren Safari online, shoferi e pranoi kërkesën; ekrani i tij tregoi “U pranua” dhe 1 vend. E ktheva Chrome DevTools në `No throttling`; pa Refresh, kërkesa e leximit u kthye HTTP 200, udhëtari tregoi “U pranua” dhe 1 vend, dhe paralajmërimi u hoq. Kaloi.
-- **Skedarët për t’u kontrolluar:** `aplikacioni/src/components/NdjekjaVendndodhjes.tsx`; `aplikacioni/src/app/api/udhetimet/[id]/ndjekja/route.ts`.
+### Prova 3: Rasti 3 · Ndërprerja dhe rilidhja
 
-## Kontrollet teknike
+- **ID-ja e udhëtimit të ri të provës, cila dritare ishte offline dhe si e provova:** Nuk u krijua udhëtim i dytë dhe DevTools offline nuk u përdor. **NOT VERIFIED.** Nuk ka ID për të raportuar.
+- **Pamja e fundit gjatë ndërprerjes:** Nuk u vëzhgua në shfletues. Kodi ruan gjendjen e fundit në state të komponentit, shfaq “Po rilidhemi · të dhënat mund të jenë të vjetra” dhe çaktivizon veprimet kur eventi `offline` ose dështimi i leximit shënon lidhjen joaktive.
+- **Çfarë ndryshoi pas rilidhjes:** Nuk u vëzhgua. Kodi nis lexim të menjëhershëm në eventin `online`; mesazhi i rilidhjes hiqet vetëm pas leximit të suksesshëm.
 
-- `npm run lint` — kaloi.
-- `npm run build` — kaloi; TypeScript dhe build-i i Next.js përfunduan.
-- `git diff --check` — kaloi.
+## Ku gjendet puna
 
-Këto kontrolle nuk zëvendësojnë tri provat në shfletues.
+- `aplikacioni/schema-java10.sql`: migrimi i tabelës unike të kërkesave dhe funksioni atomik i pranimit. **Nuk u aplikua në Neon** sepse ky workspace nuk kishte `DATABASE_URL`.
+- `aplikacioni/src/lib/kerkesat.ts`: lexim i ndarë sipas rolit, krijim idempotent dhe thirrje e funksionit të pranimit.
+- `aplikacioni/src/app/api/udhetimet/[id]/kerkesa/route.ts`: API e autentikuar, me përgjigje `private, no-store`.
+- `aplikacioni/src/components/KerkesaUdhetimi.tsx`: statusi, veprimet dhe polling-u 5 sekondësh me ruajtje të gjendjes së fundit dhe rilidhje.
+- `aplikacioni/src/app/udhetimi/[id]/page.tsx` dhe `aplikacioni/src/app/udhetimi/[id]/kerkesa/page.tsx`: integrimi në faqet ekzistuese.
+- Nuk u shtuan varësi.
 
-## Kufizimet
+## Kontrollet lokale
 
-Provat përdorën dy sesione RideShare në shfletues të ndryshëm, por vetëm një llogari reale GitHub (`eriszymeri321`); sesioni tjetër ishte NextAuth testues i nënshkruar lokalisht, jo llogari OAuth e dytë. Prova offline përdori Chrome DevTools `Offline` dhe `No throttling`. Prandaj rrjedha e aplikacionit dhe sjellja e rrjetit u provuan lokalisht, por hyrja OAuth e një llogarie të dytë reale nuk u verifikua. Pas provës, kërkesat dhe profilet sintetike u fshinë, roli i llogarisë reale u kthye në `udhetar` dhe pronësia u hoq. Udhëtimet fiktive 10/11 mbeten në Neon me nga 2 vende, gati për përdorim të mëvonshëm. `.env.local` nuk përfshihet në raport ose në Git.
+- `npm.cmd test`: PASS, 13/13 teste në 6 skedarë.
+- `npm.cmd run lint`: PASS.
+- `npm.cmd run build`: PASS; faqet dhe Route Handler-i i ri u kompajluan.
+- Serveri `npm.cmd run dev -- -H 0.0.0.0 -p 3000` është aktiv. Kërkesa lokale nga laptopi mori HTTP 200 në `http://localhost:3000/` dhe `http://10.193.216.123:3000/`.
+- Laptop: `http://localhost:3000/`. Telefon në të njëjtin Wi-Fi: `http://10.193.216.123:3000/`. Adresa LAN u lexua nga `ipconfig`; qasja fizike nga telefoni **NOT VERIFIED**.
+- Këto kontrolle provojnë build-in dhe faqen fillestare, jo integrimin me Neon. Tri provat me dy sesione mbeten **NOT VERIFIED**.
 
-## Ndihma nga AI
+## Prova me kolegun
 
-AI ndihmoi në analizimin e ushtrimeve, implementimin e sinkronizimit dhe përgatitjen e këtij raporti. Provat janë kryer në mjedisin lokal siç përshkruhet më sipër; kufizimet e sesionit testues dhe simulimit të offline janë shënuar shprehimisht.
+**Nuk u krye.** Nuk pati hyrje të dytë ose demonstrim me koleg gjatë kësaj pune.
+
+## Çfarë mbetet për përmirësim
+
+Migrimi duhet aplikuar në Neon-in e autorizuar; duhen përgatitur dy profile testimi me shofer pronar dhe udhëtar; pastaj duhen ekzekutuar tri provat në dy dritare, përfshirë autorizimin, përsëritjen e pranimit, rastin me zero vende dhe DevTools offline/online. LAN-i dhe telefoni fizik nuk u provuan. Feedback-u i GitHub-it ende nuk është marrë dhe do të plotësohet pas dorëzimit manual.
+
+## Ndihma nga AI (Artificial Intelligence – inteligjencë artificiale)
+
+U përdor Codex për inspektimin e projektit, implementimin minimal, migrimin SQL, raportin dhe ekzekutimin e testeve/build-it. Codex nuk kishte kredenciale Neon ose dy sesione testimi; për këtë arsye nuk deklarohen rezultate reale të tri provave dhe nuk pretendohet demonstrim me kolegun. Studenti duhet ta aplikojë migrimin në databazën e autorizuar, të kryejë provat dhe të plotësojë këtë raport me vëzhgimet reale.
+
+## Pas dorëzimit të parë — përditëso më vonë
+
+Feedback-u i GitHub-it ende nuk është marrë dhe do të plotësohet pas dorëzimit manual. Nuk pretendohet rezultat 2/2 para kontrollit real të botit.

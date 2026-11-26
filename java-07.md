@@ -4,7 +4,7 @@ Ruaje këtë raport pranë README në rrënjën e repository-t.
 
 ## Rasti im
 GitHub: gentemini44-Cpt
-Kodi: P7-704
+Kodi: P7-142
 Skenari i zgjedhur (numri dhe titulli, nga Rastet 1–5): 1 — Lista dhe detajet
 ID i udhëtimit në projektin tim: 2
 Të dhënat fiktive të rastit: ID 2 për rrjedhën normale; ID 3 për provën me 0 vende; ID 999999 për ID që mungon.
@@ -22,8 +22,8 @@ Korrigjimi: U shtua lidhja “Rifresko listen” në gjendjen kur lista është 
 Arsyeja: Pa këtë veprim, përdoruesi nuk mund ta riprovonte ngarkimin nga ekrani bosh.
 
 ## Versionet
-Para: https://github.com/gentemini44-Cpt/rideshare-mobile/commit/6c1d4d474718e7d35620f88c2e7aceda1211d71b
-Pas: https://github.com/gentemini44-Cpt/rideshare-mobile/commit/1b7dc3509872a52150c84965cad6e30762746efa
+Para: https://github.com/gentemini44-Cpt/rideshare-mobile/commit/f5ba8cef964749d570df1cab8de43611ce858b07
+Pas: https://github.com/gentemini44-Cpt/rideshare-mobile/commit/6ecc97888191c9ffefb35edf79dc3d51af4b7f6e
 
 ## Provat që bëra
 ### Prova 1

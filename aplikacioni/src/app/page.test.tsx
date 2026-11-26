@@ -2,61 +2,53 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Udhetim } from "@/lib/udhetimet";
 
-const { gjejUdhetiminMock } = vi.hoisted(() => ({
-  gjejUdhetiminMock: vi.fn(),
+const { lexoUdhetimetMock } = vi.hoisted(() => ({
+  lexoUdhetimetMock: vi.fn(),
 }));
 
 vi.mock("@/lib/udhetimet", () => ({
-  gjejUdhetimin: gjejUdhetiminMock,
-}));
-vi.mock("next/navigation", () => ({
-  notFound: () => {
-    throw new Error("NEXT_NOT_FOUND");
-  },
+  lexoUdhetimet: lexoUdhetimetMock,
 }));
 
-import Detajet from "./udhetimi/[id]/page";
+import Home from "./page";
 
 const udhetimi: Udhetim = {
-  id: "2",
-  nisja: "Fushë Kosovë",
+  id: "1",
+  nisja: "Prishtinë",
   destinacioni: "AAB",
-  ora: "08:15",
-  vendtakimi: "Te stacioni kryesor",
-  vende: 1,
+  ora: "08:00",
+  vendtakimi: "Stacioni i autobusëve",
+  vende: 2,
 };
 
-describe("Detajet", () => {
+describe("Home", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test("pret dhe paraqet udhëtimin e gjetur", async () => {
-    gjejUdhetiminMock.mockResolvedValue(udhetimi);
+  test("paraqet udhëtimet e lexuara nga databaza", async () => {
+    lexoUdhetimetMock.mockResolvedValue([udhetimi]);
 
-    const html = renderToStaticMarkup(
-      await Detajet({ params: Promise.resolve({ id: "2" }) }),
-    );
+    const html = renderToStaticMarkup(await Home());
 
-    expect(html).toContain("Fushë Kosovë – AAB");
-    expect(html).toContain("<strong>Ora:</strong> 08:15");
+    expect(html).toContain("Prishtinë – AAB");
+    expect(html).toContain("Burimi: Neon");
+  });
+
+  test("paraqet mesazhin e listës bosh", async () => {
+    lexoUdhetimetMock.mockResolvedValue([]);
+
+    const html = renderToStaticMarkup(await Home());
+
+    expect(html).toContain("Nuk ka udhëtime për momentin.");
   });
 
   test("paraqet gabim të sigurt kur databaza nuk arrihet", async () => {
-    gjejUdhetiminMock.mockRejectedValue(new Error("connection failed"));
+    lexoUdhetimetMock.mockRejectedValue(new Error("connection failed"));
 
-    const html = renderToStaticMarkup(
-      await Detajet({ params: Promise.resolve({ id: "2" }) }),
-    );
+    const html = renderToStaticMarkup(await Home());
 
     expect(html).toContain("Nuk u lidhëm me databazën. Provo përsëri.");
-  });
-
-  test("përdor faqen not-found kur udhëtimi mungon", async () => {
-    gjejUdhetiminMock.mockResolvedValue(undefined);
-
-    await expect(
-      Detajet({ params: Promise.resolve({ id: "99" }) }),
-    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(html).toContain('role="alert"');
   });
 });

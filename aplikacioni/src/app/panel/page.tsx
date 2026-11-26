@@ -1,80 +1,55 @@
 import Link from "next/link";
-import Hyrja from "@/components/Hyrja";
-import { authIsConfigured } from "@/lib/auth";
-import { profiliIm } from "@/lib/lejet";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { getSql } from "@/lib/db";
+import { Hyrja } from "@/components/Hyrja";
 import { ruajOren } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const mesazhet: Record<string, string> = {
-  hyr: "Hyr ne llogari para se te ndryshosh udhetimin.",
-  ndaluar: "Nuk ke leje per kete udhetim. Ora nuk ndryshoi.",
-  fushe: "Shkruaj nje ore te vlefshme, p.sh. 08:25. ID duhet te jete 1, 2 ose 3.",
-  ruajtur: "Ora u ruajt me sukses. Kontrollo listen dhe detajet.",
-  databaza: "Nuk u lidhem me databazen. Kontrollo Neon dhe provo perseri.",
+  sukses: "Ora u ndryshua me sukses.",
+  refuzim: "Refuzuar: vetëm shoferi pronar mund ta ndryshojë këtë udhëtim.",
+  sesion: "Mungon sesioni. Hyr me GitHub.",
+  ora: "Ora duhet të jetë në formatin HH:mm (00:00–23:59).",
+  databaza: "Gabim databaze. Provo përsëri.",
 };
 
-export default async function Panel({
-  searchParams,
-}: {
-  searchParams: Promise<{ m?: string }>;
+export default async function Panel({ searchParams }: {
+  searchParams: Promise<{ rezultati?: string }>;
 }) {
-  const { m } = await searchParams;
-  let p;
-  try {
-    p = await profiliIm();
-  } catch {
-    return (
-      <main className="app-shell">
-        <h1>Paneli im</h1>
-        <p role="alert">{mesazhet.databaza}</p>
-        <Link href="/panel">Provo perseri</Link>
-      </main>
-    );
+  const { rezultati } = await searchParams;
+  const session = await getServerSession(authOptions);
+  let profil;
+  let gabim = false;
+  if (session?.user.githubId) {
+    try {
+      const sql = getSql();
+      [profil] = await sql`SELECT emri, roli FROM profilet WHERE github_id = ${session.user.githubId}`;
+    } catch {
+      gabim = true;
+    }
   }
-
   return (
-    <main className="app-shell">
+    <main>
+      <Link href="/">← Kthehu te lista</Link>
       <h1>Paneli im</h1>
-      {m && mesazhet[m] && <p role="status">{mesazhet[m]}</p>}
-      {!authIsConfigured() ? (
-        <p>Hyrja në panel nuk është konfiguruar për këtë demo publike.</p>
-      ) : !p ? (
-        <p>Lista eshte publike. Per panelin hyr me llogarine tende GitHub.</p>
-      ) : (
-        <>
-          <p>
-            Pershendetje, {p.emri}. Roli: <strong>{p.roli}</strong>.
-          </p>
-          <p>
-            ID ime GitHub: <code>{p.id}</code>
-          </p>
-        </>
-      )}
-      {authIsConfigured() && <Hyrja brenda={Boolean(p)} />}
-      {p?.roli === "shofer" ? (
-        <form action={ruajOren}>
-          <h2>Ndrysho oren e udhetimit tim</h2>
+      <Hyrja authenticated={!!session} />
+      {rezultati && mesazhet[rezultati] && <p role="status">{mesazhet[rezultati]}</p>}
+      {gabim && <p role="alert">{mesazhet.databaza}</p>}
+      {!session && <p>Mungon sesioni. Hyr me GitHub.</p>}
+      {session && profil && <>
+        <p>Emri: {profil.emri}</p>
+        <p>Roli: {profil.roli}</p>
+        <p>GitHub ID: {session.user.githubId}</p>
+        {profil.roli === "shofer" && <form action={ruajOren}>
+          <h2>Ndrysho orën e udhëtimit 2</h2>
           <input type="hidden" name="id" value="2" />
-          <label htmlFor="ora">Ora e re</label>{" "}
-          <input id="ora" name="ora" type="time" defaultValue="08:15" required />{" "}
-          <button type="submit">Ruaj oren</button>
-          <p>
-            Formulari i laboratorit provon ID 2. Serveri verifikon pronarin edhe
-            nese ID ndryshohet.
-          </p>
-        </form>
-      ) : (
-        p && (
-          <p>
-            Si udhetar mund te shohesh udhetimet; nuk mund te ndryshosh oren e shoferit.
-          </p>
-        )
-      )}
-      <p>
-        <Link href="/">Kthehu te udhetimet</Link>
-      </p>
-      <p>Kerkesa per vend mbetet simulim kete jave.</p>
+          <label htmlFor="ora">Ora (HH:mm): </label>
+          <input id="ora" name="ora" type="text" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="08:15" required />
+          <button className="action" type="submit">Ruaj orën</button>
+        </form>}
+      </>}
     </main>
   );
 }

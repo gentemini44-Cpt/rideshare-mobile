@@ -1,27 +1,23 @@
 "use server";
 
-import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authOptions } from "@/lib/auth";
 import { ndryshoOren } from "@/lib/lejet";
 
 export async function ruajOren(formData: FormData) {
-  let result: string;
+  let mesazh: string;
   try {
-    const session = await getServerSession(authOptions);
-    result = await ndryshoOren(
-      session?.user.githubId,
+    mesazh = await ndryshoOren(
       String(formData.get("id") ?? ""),
       String(formData.get("ora") ?? ""),
     );
   } catch {
-    result = "databaza";
+    mesazh = "databaza";
   }
-  if (result === "sukses") {
+
+  if (mesazh === "ruajtur") {
     revalidatePath("/");
-    revalidatePath(`/udhetimi/${String(formData.get("id"))}`);
-    revalidatePath("/panel");
+    revalidatePath("/udhetimi/2");
   }
-  redirect(`/panel?rezultati=${result}`);
+  redirect("/panel?m=" + mesazh);
 }

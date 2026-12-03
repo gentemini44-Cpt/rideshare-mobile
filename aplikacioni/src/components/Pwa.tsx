@@ -1,34 +1,38 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname } from "next/navigation";
 
-export function Pwa() {
-  const pathname = usePathname();
+export default function Pwa() {
   useEffect(() => {
-    if (pathname === "/java-08-test") return;
     if (!("serviceWorker" in navigator)) return;
-    let filled = false;
-    let disposed = false;
-    const fill = () => {
-      if (!disposed && !filled && navigator.serviceWorker.controller) {
-        filled = true;
-        void fetch("/api/udhetimet", { cache: "no-store", credentials: "omit" }).catch(() => {});
+
+    let cancelled = false;
+    async function warmSnapshot() {
+      if (cancelled || !navigator.serviceWorker.controller) return;
+      try {
+        await fetch("/api/udhetimet", { cache: "no-store" });
+      } catch {
+        // Lidhja mund të jetë offline.
       }
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", fill);
-    void navigator.serviceWorker.register("/sw.js", { scope: "/" })
-      .then(() => navigator.serviceWorker.ready).then(fill).catch(() => {});
+    }
+
+    navigator.serviceWorker.addEventListener("controllerchange", warmSnapshot);
+    navigator.serviceWorker
+      .register("/sw.js", { scope: "/" })
+      .then(() => navigator.serviceWorker.ready)
+      .then(warmSnapshot)
+      .catch(() => {});
+
     return () => {
-      disposed = true;
-      navigator.serviceWorker.removeEventListener("controllerchange", fill);
+      cancelled = true;
+      navigator.serviceWorker.removeEventListener("controllerchange", warmSnapshot);
     };
-  }, [pathname]);
+  }, []);
 
   return (
-    <aside style={{ maxWidth: 720, margin: "auto", padding: "12px 24px" }}>
+    <aside className="offline-notice">
       <a href="/offline.html">Lista për lexim pa internet</a>
-      <small style={{ display: "block" }}>Kopja mund të jetë e vjetër; nuk konfirmohen rezervime.</small>
+      <p>Kopja e ruajtur mund të jetë e vjetruar. Këtu nuk konfirmohen rezervime.</p>
     </aside>
   );
 }

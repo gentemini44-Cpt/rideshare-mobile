@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import MeetingPoint from "@/components/MeetingPoint";
 import { gjejUdhetimin } from "@/lib/udhetimet";
-import { MeetingPoint } from "@/components/MeetingPoint";
-import { KerkesaUdhetimi } from "@/components/KerkesaUdhetimi";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { lexogjendjen } from "@/lib/kerkesat";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +12,6 @@ export default async function Detajet({
 }) {
   const { id } = await params;
   let udhetim;
-
   try {
     udhetim = await gjejUdhetimin(id);
   } catch {
@@ -33,26 +28,28 @@ export default async function Detajet({
     notFound();
   }
 
-  const session = await getServerSession(authOptions);
-  let gjendja = null;
-  if (session?.user.githubId) {
-    try { gjendja = await lexogjendjen(id, session.user.githubId); } catch { /* detail page remains readable */ }
-  }
-
   return (
     <main>
       <Link href="/">← Kthehu te lista</Link>
+      <p className="eyebrow">Detajet e udhëtimit</p>
       <h1>
         {udhetim.nisja} – {udhetim.destinacioni}
       </h1>
-      <p>Ora: {udhetim.ora}</p>
-      <p>Vendtakimi: {udhetim.vendtakimi}</p>
-      <p>Vende të lira: {udhetim.vende}</p>
+      <div className="details">
+        <p>
+          <strong>Ora:</strong> {udhetim.ora}
+        </p>
+        <p>
+          <strong>Vendtakimi:</strong> {udhetim.vendtakimi}
+        </p>
+        <p>
+          <strong>Vende të lira:</strong> {udhetim.vende}
+        </p>
+      </div>
       <MeetingPoint />
-      {gjendja && <KerkesaUdhetimi id={id} initialState={gjendja} />}
       {udhetim.vende > 0 ? (
         <Link className="action" href={`/udhetimi/${id}/kerkesa`}>
-          Shiko kërkesën për vend
+          Kërko vend
         </Link>
       ) : (
         <button className="action" disabled>
